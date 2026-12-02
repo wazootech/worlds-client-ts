@@ -45,6 +45,10 @@ export type WorldResource = {
     minScore: number;
     inference?: InferenceSetting;
     /**
+     * Whether the world records when each fact was written or removed, by which API key and from what source. Read the records with POST /worlds/{worldId}/provenance.
+     */
+    provenance: boolean;
+    /**
      * ISO 8601 timestamp when the world was created.
      */
     createTime: string;
@@ -102,6 +106,10 @@ export type CreateWorldRequest = {
      */
     minScore?: number;
     inference?: InferenceSetting & unknown;
+    /**
+     * Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.
+     */
+    provenance?: boolean;
 };
 
 export type UpdateWorldRequest = {
@@ -126,6 +134,10 @@ export type UpdateWorldRequest = {
      */
     minScore?: number;
     inference?: InferenceSetting & unknown;
+    /**
+     * Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again.
+     */
+    provenance?: boolean;
 };
 
 export type VectorCleanupReport = {
@@ -195,6 +207,10 @@ export type ImportRequest = {
      * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle.
      */
     contentType?: string;
+    /**
+     * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.
+     */
+    source?: string;
 };
 
 export type ExportQuadsResponse = {
@@ -413,6 +429,75 @@ export type VectorSyncReport = {
     embeddingFailures: number;
     staleDeleteFailures: number;
     errors: Array<string>;
+};
+
+export type ProvenanceResponse = {
+    /**
+     * One row per event, grouped by fact.
+     */
+    records: Array<ProvenanceRecord>;
+};
+
+export type ProvenanceRecord = {
+    /**
+     * Stable identifier of the fact, derived from its content. Every event of one fact shares it.
+     */
+    factId: string;
+    /**
+     * Subject of the fact.
+     */
+    subject: string;
+    /**
+     * Predicate of the fact.
+     */
+    predicate: string;
+    /**
+     * Object of the fact.
+     */
+    object: string;
+    /**
+     * Named graph IRI. Absent for the default graph.
+     */
+    graph?: string;
+    /**
+     * What happened. Absent, with time and the writer fields, when the fact has no records.
+     */
+    type?: 'write' | 'remove';
+    /**
+     * ISO 8601 timestamp of the event.
+     */
+    time?: string;
+    /**
+     * ID of the API key that made the change, or `admin` for the platform's own key. Set by the API; callers cannot choose it.
+     */
+    writerKeyId?: string;
+    /**
+     * Name of that API key, if it has one.
+     */
+    writerName?: string;
+    /**
+     * The source given with the import.
+     */
+    source?: string;
+    /**
+     * factId of the fact this one replaced: same subject, predicate and graph, removed in the same change.
+     */
+    replacesFactId?: string;
+};
+
+export type ProvenanceRequest = {
+    /**
+     * Subject IRI whose facts to look up.
+     */
+    subject: string;
+    /**
+     * Only return facts with this predicate IRI.
+     */
+    predicate?: string;
+    /**
+     * Maximum number of records to return (1–100).
+     */
+    limit?: number;
 };
 
 export type NamespaceWriteBudget = {
@@ -1344,6 +1429,44 @@ export type BackfillWorldInferenceResponses = {
 };
 
 export type BackfillWorldInferenceResponse = BackfillWorldInferenceResponses[keyof BackfillWorldInferenceResponses];
+
+export type QueryWorldProvenanceData = {
+    body: ProvenanceRequest;
+    path: {
+        /**
+         * The world-api-minted world ID, a w_ prefix and a lowercase ULID.
+         */
+        worldId: string;
+    };
+    query?: never;
+    url: '/worlds/{worldId}/provenance';
+};
+
+export type QueryWorldProvenanceErrors = {
+    /**
+     * Bad request
+     */
+    400: ErrorResponse;
+    /**
+     * Not found
+     */
+    404: ErrorResponse;
+    /**
+     * Provenance is not turned on for this world (PROVENANCE_NOT_ENABLED).
+     */
+    409: ErrorResponse;
+};
+
+export type QueryWorldProvenanceError = QueryWorldProvenanceErrors[keyof QueryWorldProvenanceErrors];
+
+export type QueryWorldProvenanceResponses = {
+    /**
+     * Provenance records
+     */
+    200: ProvenanceResponse;
+};
+
+export type QueryWorldProvenanceResponse = QueryWorldProvenanceResponses[keyof QueryWorldProvenanceResponses];
 
 export type ClearNamespaceWriteBudgetData = {
     body?: never;
