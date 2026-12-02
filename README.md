@@ -129,17 +129,14 @@ Run `bun run generate` to regenerate `src/generated/` from the synced spec via
 
 ## Releases
 
-Merging to `main` publishes nothing. To publish a version:
+To publish a version, bump `version` in `package.json` in a pull request (a
+patch, unless the change breaks callers) and merge it. There is no tag or GitHub
+release to create. A merge that doesn't change the version publishes nothing.
 
-1. Bump `version` in `package.json` in a pull request (a patch, unless the
-   change breaks callers) and merge it.
-2. Publish a GitHub release from `main` with the tag `v<version>`, such as
-   `v0.8.2`.
-
-That runs the Publish workflow. It stops if the tag and `package.json` disagree,
-or if the OpenAPI snapshot is out of date. Otherwise it checks the packed file on
-Node.js, Bun and Deno and publishes that same file to npm. A version with a
-suffix, such as `0.9.0-rc.0`, goes to the `next` tag instead of `latest`.
+The Publish workflow runs the tests, stops if the OpenAPI snapshot is out of
+date, checks the packed file on Node.js, Bun and Deno, and publishes that same
+file. A version with a suffix, such as
+`0.9.0-rc.0`, goes to the `next` tag instead of `latest`.
 
 npm accepts the publish because this repository's `publish.yml` is the package's
 trusted publisher, so there is no npm token to store or rotate. After publishing,

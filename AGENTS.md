@@ -66,6 +66,6 @@ this repo's specifics:
   assigns review.
 - A client change is not available downstream until it is published, and
   publishing needs approval.
-- Publishing a GitHub release publishes to npm (`publish.yml`); see
+- Merging a new `version` in `package.json` publishes it to npm (`publish.yml`); see
   [Releases](README.md#releases). Never run `npm publish` by hand.
 - The tests use `node:test`, so they run on Node.js, Bun and Deno.
