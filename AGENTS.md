@@ -7,9 +7,7 @@ generated from the Worlds API OpenAPI document.
 
 ## Setup
 
-Dependencies resolve through Bun. `package.json` is the toolchain manifest
-(private; `jsr.json` describes the published package, and
-`scripts/check-manifests.ts` keeps the two in sync). After cloning, run:
+Dependencies resolve through Bun. After cloning, run:
 
 ```sh
 bun install
@@ -27,6 +25,15 @@ with `bun run ci`.
 - Run `bun run sync:openapi` to refresh `openapi/openapi.json` from the Worlds
   API spec; never edit the snapshot by hand.
 - Keep package exports, generated clients, and README examples aligned.
+- `package.json` is the manifest of the npm package
+  (`@wazootech/worlds-client`). `bun run build` makes `dist/` with tsdown, which
+  needs Node.js 22.18 or 24.11 and newer. The package has no runtime dependencies.
+- `bun run check:package` packs `dist/`, installs the file in an empty project,
+  and uses it on Node.js, Bun and Deno, which must all be on your PATH. Run
+  `bun run build` first. It is not part of `bun run ci`; CI runs it on Linux and
+  Windows.
+- `scripts/package-exports.json` lists every exported name. When regenerating the
+  client adds or removes one, update the list in the same pull request.
 
 ## Cross-repo impact
 
@@ -59,7 +66,6 @@ this repo's specifics:
   assigns review.
 - A client change is not available downstream until it is published, and
   publishing needs approval.
-- Publishing runs `bunx jsr publish` on a GitHub release. The `jsr` CLI bundles
-  its own Deno-based publisher and downloads it on first use, so a Deno install
-  is not needed; the published package is still consumable from Deno, Node, and
-  Bun, and the tests (`node:test`) run on all three.
+- Publishing a GitHub release publishes to npm (`publish.yml`); see
+  [Releases](README.md#releases). Never run `npm publish` by hand.
+- The tests use `node:test`, so they run on Node.js, Bun and Deno.

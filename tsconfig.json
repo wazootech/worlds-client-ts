@@ -10,5 +10,11 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "scripts", "test", "openapi-ts.config.ts"]
+  "include": [
+    "src",
+    "scripts",
+    "test",
+    "openapi-ts.config.ts",
+    "tsdown.config.ts"
+  ]
 }
