@@ -4,3 +4,5 @@ dist/
 .env.*
 !.env.example
 deno.lock
+# npm pack output.
+*.tgz

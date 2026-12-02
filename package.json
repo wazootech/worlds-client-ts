@@ -1,11 +1,42 @@
 {
-  "name": "@worlds/client",
-  "private": true,
+  "name": "@wazootech/worlds-client",
+  "version": "0.8.2",
+  "description": "Call the Worlds API from TypeScript: create knowledge graph worlds, import RDF, and run search and SPARQL queries. Works on Node.js, Bun and Deno.",
+  "keywords": [
+    "wazoo",
+    "worlds",
+    "knowledge-graph",
+    "rdf",
+    "sparql",
+    "semantic-search",
+    "api-client"
+  ],
+  "homepage": "https://github.com/wazootech/worlds-client-ts#readme",
+  "bugs": "https://github.com/wazootech/worlds-client-ts/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wazootech/worlds-client-ts.git"
+  },
+  "license": "MIT",
   "type": "module",
-  "description": "Bun toolchain manifest for @worlds/client. The published package is described by jsr.json; scripts/check-manifests.ts keeps the two in sync.",
   "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "openapi/openapi.json",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./openapi.json": "./openapi/openapi.json"
   },
   "scripts": {
@@ -16,16 +47,16 @@
     "fmt:check": "bun fmt --no-script --check",
     "lint": "oxlint --deny-warnings",
     "check": "bun check --no-script",
-    "check:manifests": "bun scripts/check-manifests.ts",
     "test": "bun test test/",
-    "publish:dry": "jsr publish --dry-run --allow-dirty",
-    "ci": "bun run fmt:check && bun run lint && bun run check && bun run check:manifests && bun run test && bun run openapi:check"
+    "build": "tsdown",
+    "check:package": "bun scripts/check-package.ts",
+    "ci": "bun run fmt:check && bun run lint && bun run check && bun run test && bun run openapi:check"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.98.2",
     "@types/node": "^22.10.0",
-    "jsr": "0.14.3",
     "oxlint": "1.94.0",
+    "tsdown": "0.23.7",
     "typescript": "^5.9.2"
   }
 }

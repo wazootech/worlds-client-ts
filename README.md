@@ -5,8 +5,7 @@
   <br /><br />
   <em>TypeScript client for the Worlds data-plane API.</em>
   <br /><br />
-  <a href="https://jsr.io/@worlds/client"><img src="https://jsr.io/badges/@worlds/client" alt="JSR" /></a>
-  <a href="https://jsr.io/@worlds/client/score"><img src="https://jsr.io/badges/@worlds/client/score" alt="JSR Score" /></a>
+  <a href="https://www.npmjs.com/package/@wazootech/worlds-client"><img src="https://img.shields.io/npm/v/%40wazootech%2Fworlds-client" alt="npm" /></a>
   <a href="https://github.com/wazootech/worlds-client-ts"><img src="https://img.shields.io/badge/GitHub-black?logo=github" alt="GitHub" /></a>
   <a href="https://deepwiki.com/wazootech/worlds-client-ts"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki" /></a>
 </p>
@@ -20,18 +19,26 @@ reindex, world lifecycle, and data-plane API keys.
 
 For the embeddable SDK (in-process graph operations over any backend), use
 `@worlds/sdk`. For platform management-plane operations (users, usage, limits,
-billing) use `@wazoo/client`.
+billing) use `@wazootech/client`.
 
 ## Install
 
 ```sh
-npx jsr add @worlds/client
+npm install @wazootech/worlds-client     # Node.js 22 or newer
+bun add @wazootech/worlds-client         # Bun
+deno add npm:@wazootech/worlds-client    # Deno
 ```
+
+Deno waits a day before it installs a new release. To get one sooner, add
+`--minimum-dependency-age=0` to the command.
+
+Versions up to 0.8.1 were published on JSR as `@worlds/client`. Only the name
+and the registry changed: both import paths and every export are the same.
 
 ## Usage
 
 ```ts
-import { createClient, searchWorld } from "@worlds/client";
+import { createClient, searchWorld } from "@wazootech/worlds-client";
 
 const client = createClient({
   baseUrl: "https://data.wazoo.dev",
@@ -47,6 +54,27 @@ const response = await searchWorld({
 console.log(response.data?.results);
 ```
 
+On Deno, a call that gets its own `client` returns an error, because Deno gives
+that option another meaning. Configure the shared client once instead, and leave
+`client` out of each call:
+
+```ts
+import { client, searchWorld } from "@wazootech/worlds-client";
+
+client.setConfig({
+  baseUrl: "https://data.wazoo.dev",
+  auth: process.env.WORLDS_DATA_PLANE_TOKEN,
+});
+
+const response = await searchWorld({
+  path: { worldId: "w_<world-uid>" },
+  body: { query: "explores" },
+});
+```
+
+The OpenAPI document that the client is generated from is exported as
+`@wazootech/worlds-client/openapi.json`.
+
 ### Provenance
 
 A world created or updated with `provenance: true` records which API key wrote
@@ -54,7 +82,11 @@ each fact, and when. It is off by default, and facts written while it is off
 never get records.
 
 ```ts
-import { importWorld, queryWorldProvenance, updateWorld } from "@worlds/client";
+import {
+  importWorld,
+  queryWorldProvenance,
+  updateWorld,
+} from "@wazootech/worlds-client";
 
 const path = { worldId: "w_<world-uid>" };
 await updateWorld({ client, path, body: { provenance: true } });
@@ -77,8 +109,13 @@ console.log(data?.records[0]?.writerName, data?.records[0]?.time);
 Requires [Bun](https://bun.sh) 1.4.5 or newer.
 
 ```sh
+bun install
 bun run ci
+bun run build && bun run check:package
 ```
+
+The last line builds the npm package, installs it in an empty project, and uses
+it on Node.js, Bun and Deno, which must all be on your PATH.
 
 Run `bun run sync:openapi` to refresh `openapi/openapi.json`. By default it
 reads the checked-in snapshot at `../worlds-api/openapi/openapi.json` (a sibling
@@ -89,3 +126,19 @@ deployed API. CI runs `bun run openapi:check` so spec drift fails the build.
 
 Run `bun run generate` to regenerate `src/generated/` from the synced spec via
 `@hey-api/openapi-ts`.
+
+## Releases
+
+To publish a version, bump `version` in `package.json` in a pull request (a
+patch, unless the change breaks callers) and merge it. There is no tag or GitHub
+release to create. A merge that doesn't change the version publishes nothing.
+
+The Publish workflow runs the tests, stops if the OpenAPI snapshot is out of
+date, checks the packed file on Node.js, Bun and Deno, and publishes that same
+file. A version with a suffix, such as
+`0.9.0-rc.0`, goes to the `next` tag instead of `latest`.
+
+npm accepts the publish because this repository's `publish.yml` is the package's
+trusted publisher, so there is no npm token to store or rotate. After publishing,
+a second job installs the new version from npm and checks it. If only that job
+fails, re-run it on its own.
