@@ -9,7 +9,12 @@
 // key (it expects a Deno.HttpClient there).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { client, getHealth, searchWorld } from "../src/index.ts";
+import {
+  client,
+  getHealth,
+  queryWorldProvenance,
+  searchWorld,
+} from "../src/index.ts";
 
 type Seen = { url: string; method: string; authorization: string | null };
 
@@ -58,4 +63,24 @@ test("searchWorld posts to the world path with a bearer token", async () => {
   assert.ok(seen[0].url.includes("w_test"));
   assert.equal(seen[0].authorization, "Bearer secret-token");
   assert.deepEqual(response.data, { results: [] });
+});
+
+test("queryWorldProvenance posts the subject to the world's provenance path", async () => {
+  const seen: Seen[] = [];
+  const record = {
+    factId: "q2.abc",
+    subject: "urn:car",
+    predicate: "urn:color",
+    object: "blue",
+    type: "write",
+    writerKeyId: "key_1",
+  };
+  mockFetch({ records: [record] }, seen);
+  const response = await queryWorldProvenance({
+    path: { worldId: "w_test" },
+    body: { subject: "urn:car", limit: 5 },
+  });
+  assert.equal(seen[0].method, "POST");
+  assert.equal(seen[0].url, "https://worlds.test/worlds/w_test/provenance");
+  assert.deepEqual(response.data?.records, [record]);
 });

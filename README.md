@@ -47,6 +47,31 @@ const response = await searchWorld({
 console.log(response.data?.results);
 ```
 
+### Provenance
+
+A world created or updated with `provenance: true` records which API key wrote
+each fact, and when. It is off by default, and facts written while it is off
+never get records.
+
+```ts
+import { importWorld, queryWorldProvenance, updateWorld } from "@worlds/client";
+
+const path = { worldId: "w_<world-uid>" };
+await updateWorld({ client, path, body: { provenance: true } });
+await importWorld({
+  client,
+  path,
+  body: { data: '<urn:car> <urn:color> "blue" .', source: "crm-sync" },
+});
+
+const { data } = await queryWorldProvenance({
+  client,
+  path,
+  body: { subject: "urn:car" },
+});
+console.log(data?.records[0]?.writerName, data?.records[0]?.time);
+```
+
 ## Development
 
 Requires [Bun](https://bun.sh) 1.4.5 or newer.
