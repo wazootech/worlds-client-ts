@@ -85,6 +85,10 @@
             "type": "boolean",
             "description": "Whether the world records when each fact was written or removed, by which API key and from what source. Read the records with POST /worlds/{worldId}/provenance."
           },
+          "shacl": {
+            "type": "boolean",
+            "description": "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes."
+          },
           "createTime": {
             "type": "string",
             "description": "ISO 8601 timestamp when the world was created."
@@ -113,6 +117,7 @@
           "topK",
           "minScore",
           "provenance",
+          "shacl",
           "createTime",
           "updateTime"
         ]
@@ -193,6 +198,10 @@
           "provenance": {
             "type": "boolean",
             "description": "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses."
+          },
+          "shacl": {
+            "type": "boolean",
+            "description": "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere."
           }
         }
       },
@@ -246,6 +255,10 @@
           "provenance": {
             "type": "boolean",
             "description": "Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again."
+          },
+          "shacl": {
+            "type": "boolean",
+            "description": "Turns checking writes against the world's SHACL shapes on or off. Turning it on does not check facts that are already stored."
           }
         }
       },
@@ -313,6 +326,80 @@
         },
         "required": [
           "imported"
+        ]
+      },
+      "ShaclFailureResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "SHACL_VIOLATION",
+                  "INVALID_SHAPES",
+                  "SHACL_LIMIT_EXCEEDED"
+                ],
+                "description": "SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes."
+              },
+              "message": {
+                "type": "string"
+              },
+              "violationCount": {
+                "type": "integer",
+                "description": "How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read."
+              },
+              "violations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShaclViolation"
+                },
+                "description": "The first 20 violations, long texts shortened. Only with SHACL_VIOLATION, and only for a key with data:read, because they can repeat stored facts."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ShaclViolation": {
+        "type": "object",
+        "properties": {
+          "focusNode": {
+            "type": "string",
+            "description": "The node that breaks the shape."
+          },
+          "path": {
+            "type": "string",
+            "description": "The property that was checked."
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to blame, when there is one."
+          },
+          "constraint": {
+            "type": "string",
+            "description": "The broken SHACL constraint, e.g. MinCount or Datatype."
+          },
+          "shape": {
+            "type": "string",
+            "description": "The broken shape. Omitted when the shape has no IRI."
+          },
+          "message": {
+            "type": "string",
+            "description": "The shape's sh:message, or a description of the constraint."
+          }
+        },
+        "required": [
+          "focusNode",
+          "constraint",
+          "message"
         ]
       },
       "ErrorResponse": {
@@ -430,7 +517,7 @@
         "properties": {
           "subject": {
             "type": "string",
-            "description": "RDF subject URI."
+            "description": "RDF subject URI, or a blank node written as `_:label`."
           },
           "predicate": {
             "type": "string",
@@ -438,11 +525,11 @@
           },
           "object": {
             "type": "string",
-            "description": "RDF object URI or literal value."
+            "description": "RDF object URI, blank node written as `_:label`, or literal value."
           },
           "graph": {
             "type": "string",
-            "description": "Named graph URI. Null when the quad belongs to the default graph."
+            "description": "Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph."
           }
         },
         "required": [
@@ -2055,6 +2142,16 @@
               }
             }
           },
+          "422": {
+            "description": "The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShaclFailureResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected. A 429 EMBEDDING_BUDGET_EXCEEDED means the daily embedding budget ran out during the write; nothing was written.",
             "content": {
@@ -2429,6 +2526,16 @@
                   "required": [
                     "error"
                   ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShaclFailureResponse"
                 }
               }
             }

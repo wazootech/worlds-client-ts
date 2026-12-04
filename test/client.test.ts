@@ -14,11 +14,12 @@ import {
   getHealth,
   queryWorldProvenance,
   searchWorld,
+  sparqlWorld,
 } from "../src/index.ts";
 
 type Seen = { url: string; method: string; authorization: string | null };
 
-function mockFetch(body: unknown, seen: Seen[]) {
+function mockFetch(body: unknown, seen: Seen[], status = 200) {
   client.setConfig({
     baseUrl: "https://worlds.test",
     auth: "secret-token",
@@ -32,7 +33,7 @@ function mockFetch(body: unknown, seen: Seen[]) {
       });
       return Promise.resolve(
         new Response(JSON.stringify(body), {
-          status: 200,
+          status,
           headers: { "content-type": "application/json" },
         }),
       );
@@ -83,4 +84,31 @@ test("queryWorldProvenance posts the subject to the world's provenance path", as
   assert.equal(seen[0].method, "POST");
   assert.equal(seen[0].url, "https://worlds.test/worlds/w_test/provenance");
   assert.deepEqual(response.data?.records, [record]);
+});
+
+test("a write that the world's shapes refuse returns its violations", async () => {
+  const violation = {
+    focusNode: "urn:bob",
+    path: "urn:name",
+    constraint: "MinCount",
+    message: "A person needs a name.",
+  };
+  const body = {
+    error: {
+      code: "SHACL_VIOLATION",
+      message: "The write breaks the world's shapes.",
+      violationCount: 1,
+      violations: [violation],
+    },
+  };
+  mockFetch(body, [], 422);
+  const { data, error, response } = await sparqlWorld({
+    path: { worldId: "w_test" },
+    body: { query: "INSERT DATA { <urn:bob> a <urn:Person> }" },
+  });
+  assert.equal(data, undefined);
+  assert.equal(response?.status, 422);
+  // As in the README: this only compiles while the types include the 422.
+  assert.ok(error && "violations" in error.error);
+  assert.deepEqual(error.error.violations, [violation]);
 });
