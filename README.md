@@ -18,7 +18,7 @@ a hosted or self-hosted Worlds service: world search, SPARQL, import, export,
 reindex, world lifecycle, and data-plane API keys.
 
 For the embeddable SDK (in-process graph operations over any backend), use
-`@worlds/sdk`. For platform management-plane operations (users, usage, limits,
+`@wazootech/worlds-sdk`. For platform management-plane operations (users, usage, limits,
 billing) use `@wazootech/client`.
 
 ## Install
