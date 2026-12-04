@@ -184,6 +184,8 @@
     "SetNamespaceWriteBudgetRequest",
     "SetNamespaceWriteBudgetResponse",
     "SetNamespaceWriteBudgetResponses",
+    "ShaclFailureResponse",
+    "ShaclViolation",
     "SparqlNoWorldData",
     "SparqlNoWorldError",
     "SparqlNoWorldErrors",

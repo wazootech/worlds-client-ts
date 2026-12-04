@@ -104,6 +104,29 @@ const { data } = await queryWorldProvenance({
 console.log(data?.records[0]?.writerName, data?.records[0]?.time);
 ```
 
+### SHACL shapes
+
+A world can hold its own rules as [SHACL](https://www.w3.org/TR/shacl/) shapes, in
+the graph `https://wazoo.dev/ns/worlds#shapes`. A write that breaks them is refused
+with a 422, and nothing is stored.
+
+```ts
+import { sparqlWorld } from "@wazootech/worlds-client";
+
+const { error } = await sparqlWorld({
+  client,
+  path: { worldId: "w_<world-uid>" },
+  body: { query: "INSERT DATA { <urn:bob> a <urn:Person> }" },
+});
+if (error && "violations" in error.error) {
+  for (const { focusNode, path, message } of error.error.violations ?? []) {
+    console.log(focusNode, path, message);
+  }
+}
+```
+
+Set `shacl: false` with `createWorld` or `updateWorld` to store writes unchecked.
+
 ## Development
 
 Requires [Bun](https://bun.sh) 1.4.5 or newer.

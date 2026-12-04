@@ -49,6 +49,10 @@ export type WorldResource = {
      */
     provenance: boolean;
     /**
+     * Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.
+     */
+    shacl: boolean;
+    /**
      * ISO 8601 timestamp when the world was created.
      */
     createTime: string;
@@ -110,6 +114,10 @@ export type CreateWorldRequest = {
      * Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.
      */
     provenance?: boolean;
+    /**
+     * Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere.
+     */
+    shacl?: boolean;
 };
 
 export type UpdateWorldRequest = {
@@ -138,6 +146,10 @@ export type UpdateWorldRequest = {
      * Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again.
      */
     provenance?: boolean;
+    /**
+     * Turns checking writes against the world's SHACL shapes on or off. Turning it on does not check facts that are already stored.
+     */
+    shacl?: boolean;
 };
 
 export type VectorCleanupReport = {
@@ -169,6 +181,51 @@ export type ImportResponse = {
          */
         chunks: number;
     };
+};
+
+export type ShaclFailureResponse = {
+    error: {
+        /**
+         * SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes.
+         */
+        code: 'SHACL_VIOLATION' | 'INVALID_SHAPES' | 'SHACL_LIMIT_EXCEEDED';
+        message: string;
+        /**
+         * How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read.
+         */
+        violationCount?: number;
+        /**
+         * The first 20 violations, long texts shortened. Only with SHACL_VIOLATION, and only for a key with data:read, because they can repeat stored facts.
+         */
+        violations?: Array<ShaclViolation>;
+    };
+};
+
+export type ShaclViolation = {
+    /**
+     * The node that breaks the shape.
+     */
+    focusNode: string;
+    /**
+     * The property that was checked.
+     */
+    path?: string;
+    /**
+     * The value to blame, when there is one.
+     */
+    value?: string;
+    /**
+     * The broken SHACL constraint, e.g. MinCount or Datatype.
+     */
+    constraint: string;
+    /**
+     * The broken shape. Omitted when the shape has no IRI.
+     */
+    shape?: string;
+    /**
+     * The shape's sh:message, or a description of the constraint.
+     */
+    message: string;
 };
 
 export type ErrorResponse = {
@@ -226,7 +283,7 @@ export type ExportQuadsResponse = {
 
 export type Quad = {
     /**
-     * RDF subject URI.
+     * RDF subject URI, or a blank node written as `_:label`.
      */
     subject: string;
     /**
@@ -234,11 +291,11 @@ export type Quad = {
      */
     predicate: string;
     /**
-     * RDF object URI or literal value.
+     * RDF object URI, blank node written as `_:label`, or literal value.
      */
     object: string;
     /**
-     * Named graph URI. Null when the quad belongs to the default graph.
+     * Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph.
      */
     graph?: string;
 };
@@ -1015,6 +1072,10 @@ export type ImportWorldErrors = {
         };
     };
     /**
+     * The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.
+     */
+    422: ShaclFailureResponse;
+    /**
      * The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected. A 429 EMBEDDING_BUDGET_EXCEEDED means the daily embedding budget ran out during the write; nothing was written.
      */
     429: ErrorResponse;
@@ -1161,6 +1222,10 @@ export type SparqlWorldErrors = {
             message: string;
         };
     };
+    /**
+     * The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.
+     */
+    422: ShaclFailureResponse;
     /**
      * The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected. A 429 EMBEDDING_BUDGET_EXCEEDED means the daily embedding budget ran out during the write; nothing was written.
      */
