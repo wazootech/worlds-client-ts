@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { BackfillWorldInferenceData, BackfillWorldInferenceErrors, BackfillWorldInferenceResponses, ClearNamespaceWriteBudgetData, ClearNamespaceWriteBudgetErrors, ClearNamespaceWriteBudgetResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWorldData, CreateWorldErrors, CreateWorldResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteEmbeddingProviderCredentialData, DeleteEmbeddingProviderCredentialErrors, DeleteEmbeddingProviderCredentialResponses, DeleteNamespaceWorldsData, DeleteNamespaceWorldsErrors, DeleteNamespaceWorldsResponses, DeleteWorldData, DeleteWorldErrors, DeleteWorldResponses, ExportWorldData, ExportWorldErrors, ExportWorldResponses, GetEmbeddingProviderCredentialData, GetEmbeddingProviderCredentialErrors, GetEmbeddingProviderCredentialResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetNamespaceWriteBudgetData, GetNamespaceWriteBudgetErrors, GetNamespaceWriteBudgetResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetWorldData, GetWorldErrors, GetWorldResponses, ImportWorldData, ImportWorldErrors, ImportWorldResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListEmbeddingProvidersData, ListEmbeddingProvidersErrors, ListEmbeddingProvidersResponses, ListWorldsData, ListWorldsResponses, PurgeWorldsData, PurgeWorldsErrors, PurgeWorldsResponses, QueryWorldProvenanceData, QueryWorldProvenanceErrors, QueryWorldProvenanceResponses, ReindexWorldData, ReindexWorldErrors, ReindexWorldResponses, ResumeWorldData, ResumeWorldErrors, ResumeWorldResponses, SearchWorldData, SearchWorldErrors, SearchWorldResponses, SetEmbeddingProviderCredentialData, SetEmbeddingProviderCredentialErrors, SetEmbeddingProviderCredentialResponses, SetNamespaceWriteBudgetData, SetNamespaceWriteBudgetErrors, SetNamespaceWriteBudgetResponses, SparqlNoWorldData, SparqlNoWorldErrors, SparqlWorldData, SparqlWorldErrors, SparqlWorldResponses, SuspendWorldData, SuspendWorldErrors, SuspendWorldResponses, UndeleteWorldData, UndeleteWorldErrors, UndeleteWorldResponses, UpdateWorldData, UpdateWorldErrors, UpdateWorldResponses } from './types.gen.ts';
+import type { BackfillWorldInferenceData, BackfillWorldInferenceErrors, BackfillWorldInferenceResponses, ClearNamespaceWriteBudgetData, ClearNamespaceWriteBudgetErrors, ClearNamespaceWriteBudgetResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWorldData, CreateWorldErrors, CreateWorldResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteEmbeddingProviderCredentialData, DeleteEmbeddingProviderCredentialErrors, DeleteEmbeddingProviderCredentialResponses, DeleteNamespaceWorldsData, DeleteNamespaceWorldsErrors, DeleteNamespaceWorldsResponses, DeleteWorldData, DeleteWorldErrors, DeleteWorldResponses, ExportWorldData, ExportWorldErrors, ExportWorldResponses, GetEmbeddingProviderCredentialData, GetEmbeddingProviderCredentialErrors, GetEmbeddingProviderCredentialResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetNamespaceUsageData, GetNamespaceUsageErrors, GetNamespaceUsageResponses, GetNamespaceWriteBudgetData, GetNamespaceWriteBudgetErrors, GetNamespaceWriteBudgetResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetWorldData, GetWorldErrors, GetWorldResponses, GetWorldUsageData, GetWorldUsageErrors, GetWorldUsageResponses, ImportWorldData, ImportWorldErrors, ImportWorldResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListEmbeddingProvidersData, ListEmbeddingProvidersErrors, ListEmbeddingProvidersResponses, ListWorldsData, ListWorldsResponses, PurgeWorldsData, PurgeWorldsErrors, PurgeWorldsResponses, QueryWorldProvenanceData, QueryWorldProvenanceErrors, QueryWorldProvenanceResponses, ReindexWorldData, ReindexWorldErrors, ReindexWorldResponses, ResumeWorldData, ResumeWorldErrors, ResumeWorldResponses, SearchWorldData, SearchWorldErrors, SearchWorldResponses, SetEmbeddingProviderCredentialData, SetEmbeddingProviderCredentialErrors, SetEmbeddingProviderCredentialResponses, SetNamespaceWriteBudgetData, SetNamespaceWriteBudgetErrors, SetNamespaceWriteBudgetResponses, SparqlNoWorldData, SparqlNoWorldErrors, SparqlWorldData, SparqlWorldErrors, SparqlWorldResponses, SuspendWorldData, SuspendWorldErrors, SuspendWorldResponses, UndeleteWorldData, UndeleteWorldErrors, UndeleteWorldResponses, UpdateWorldData, UpdateWorldErrors, UpdateWorldResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -326,6 +326,28 @@ export const setNamespaceWriteBudget = <ThrowOnError extends boolean = false>(op
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get a world's usage
+ *
+ * Returns how much a world was used, in total and per day. Needs `data:read`. Works for suspended worlds too. Counts are kept per UTC day for 400 days. They are stored about every 10 seconds, so the newest calls can be missing. A count can be slightly too low, never too high. Don't bill from it.
+ */
+export const getWorldUsage = <ThrowOnError extends boolean = false>(options: Options<GetWorldUsageData, ThrowOnError>): RequestResult<GetWorldUsageResponses, GetWorldUsageErrors, ThrowOnError> => (options.client ?? client).get<GetWorldUsageResponses, GetWorldUsageErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/worlds/{worldId}/usage',
+    ...options
+});
+
+/**
+ * Get a namespace's usage
+ *
+ * Admin-only. Returns the usage of all worlds of a namespace together, in total and per day. Deleted worlds are included until they are purged. Counts are kept per UTC day for 400 days. They are stored about every 10 seconds, so the newest calls can be missing. A count can be slightly too low, never too high. Don't bill from it.
+ */
+export const getNamespaceUsage = <ThrowOnError extends boolean = false>(options: Options<GetNamespaceUsageData, ThrowOnError>): RequestResult<GetNamespaceUsageResponses, GetNamespaceUsageErrors, ThrowOnError> => (options.client ?? client).get<GetNamespaceUsageResponses, GetNamespaceUsageErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/usage',
+    ...options
 });
 
 /**

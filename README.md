@@ -18,7 +18,7 @@ a hosted or self-hosted Worlds service: world search, SPARQL, import, export,
 reindex, world lifecycle, and data-plane API keys.
 
 For the embeddable SDK (in-process graph operations over any backend), use
-`@worlds/sdk`. For platform management-plane operations (users, usage, limits,
+`@wazootech/worlds-sdk`. For platform management-plane operations (users, usage, limits,
 billing) use `@wazootech/client`.
 
 ## Install
@@ -126,6 +126,22 @@ if (error && "violations" in error.error) {
 ```
 
 Set `shacl: false` with `createWorld` or `updateWorld` to store writes unchecked.
+
+### Usage
+
+`getWorldUsage` returns how much a world was used, in total and per UTC day, by
+default for the last 30 days. The counts are approximate, so don't bill from them.
+
+```ts
+import { getWorldUsage } from "@wazootech/worlds-client";
+
+const { data } = await getWorldUsage({
+  client,
+  path: { worldId: "w_<world-uid>" },
+  query: { from: "2026-12-01", to: "2026-12-04" },
+});
+console.log(data?.total.requests, data?.days);
+```
 
 ## Development
 

@@ -1,6 +1,6 @@
 {
   "name": "@wazootech/worlds-client",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "Call the Worlds API from TypeScript: create knowledge graph worlds, import RDF, and run search and SPARQL queries. Works on Node.js, Bun and Deno.",
   "keywords": [
     "wazoo",

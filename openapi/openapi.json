@@ -480,7 +480,7 @@
           "contentType": {
             "type": "string",
             "default": "text/turtle",
-            "description": "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle."
+            "description": "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together."
           },
           "source": {
             "type": "string",
@@ -1026,6 +1026,147 @@
         },
         "required": [
           "dailyRows"
+        ]
+      },
+      "WorldUsage": {
+        "type": "object",
+        "properties": {
+          "worldId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "First UTC day of the window."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "Last UTC day of the window."
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageCounts"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCounts"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-12-04",
+                      "description": "The UTC day."
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ]
+                }
+              ]
+            },
+            "description": "Oldest day first. Days without usage are left out."
+          }
+        },
+        "required": [
+          "worldId",
+          "from",
+          "to",
+          "total",
+          "days"
+        ]
+      },
+      "UsageCounts": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Calls to the world's data (search, SPARQL, import, export, infer, provenance, reindex) with a key that may make them, whatever the outcome."
+          },
+          "sparqlRuns": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "SPARQL queries and updates started."
+          },
+          "quadsImported": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Statements and text lines of accepted imports, also when the world already had them. SPARQL updates are not included."
+          },
+          "quadsExported": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Statements returned by exports."
+          }
+        },
+        "required": [
+          "requests",
+          "sparqlRuns",
+          "quadsImported",
+          "quadsExported"
+        ]
+      },
+      "NamespaceUsage": {
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "First UTC day of the window."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "Last UTC day of the window."
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageCounts"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCounts"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-12-04",
+                      "description": "The UTC day."
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ]
+                }
+              ]
+            },
+            "description": "Oldest day first. Days without usage are left out."
+          }
+        },
+        "required": [
+          "namespace",
+          "from",
+          "to",
+          "total",
+          "days"
         ]
       },
       "EmbeddingProviderList": {
@@ -3395,6 +3536,203 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NamespaceWriteBudget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worlds/{worldId}/usage": {
+      "get": {
+        "tags": [
+          "Usage"
+        ],
+        "operationId": "getWorldUsage",
+        "summary": "Get a world's usage",
+        "description": "Returns how much a world was used, in total and per day. Needs `data:read`. Works for suspended worlds too. Counts are kept per UTC day for 400 days. They are stored about every 10 seconds, so the newest calls can be missing. A count can be slightly too low, never too high. Don't bill from it.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get world usage"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^w_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+              "description": "The world-api-minted world ID, a w_ prefix and a lowercase ULID."
+            },
+            "required": true,
+            "description": "The world-api-minted world ID, a w_ prefix and a lowercase ULID.",
+            "name": "worldId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`."
+            },
+            "required": false,
+            "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days."
+            },
+            "required": false,
+            "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days.",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The world's usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldUsage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window can't be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key may not read this world",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "World not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/usage": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getNamespaceUsage",
+        "summary": "Get a namespace's usage",
+        "description": "Admin-only. Returns the usage of all worlds of a namespace together, in total and per day. Deleted worlds are included until they are purged. Counts are kept per UTC day for 400 days. They are stored about every 10 seconds, so the newest calls can be missing. A count can be slightly too low, never too high. Don't bill from it.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get namespace usage"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`."
+            },
+            "required": false,
+            "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days."
+            },
+            "required": false,
+            "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days.",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The namespace's usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceUsage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window can't be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
