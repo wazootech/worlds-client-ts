@@ -12,6 +12,7 @@ import { test } from "node:test";
 import {
   client,
   getHealth,
+  getWorldUsage,
   queryWorldProvenance,
   searchWorld,
   sparqlWorld,
@@ -111,4 +112,33 @@ test("a write that the world's shapes refuse returns its violations", async () =
   // As in the README: this only compiles while the types include the 422.
   assert.ok(error && "violations" in error.error);
   assert.deepEqual(error.error.violations, [violation]);
+});
+
+test("getWorldUsage asks for a window of days and returns the counts", async () => {
+  const counts = {
+    requests: 12,
+    sparqlRuns: 3,
+    quadsImported: 40,
+    quadsExported: 0,
+  };
+  const body = {
+    worldId: "w_test",
+    from: "2026-12-01",
+    to: "2026-12-04",
+    total: counts,
+    days: [{ day: "2026-12-03", ...counts }],
+  };
+  const seen: Seen[] = [];
+  mockFetch(body, seen);
+  const { data } = await getWorldUsage({
+    path: { worldId: "w_test" },
+    query: { from: "2026-12-01", to: "2026-12-04" },
+  });
+  assert.equal(seen[0].method, "GET");
+  assert.equal(
+    seen[0].url,
+    "https://worlds.test/worlds/w_test/usage?from=2026-12-01&to=2026-12-04",
+  );
+  assert.equal(data?.total.requests, 12);
+  assert.equal(data?.days[0].day, "2026-12-03");
 });

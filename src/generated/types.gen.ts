@@ -261,7 +261,7 @@ export type ImportRequest = {
      */
     data: string;
     /**
-     * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle.
+     * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together.
      */
     contentType?: string;
     /**
@@ -586,6 +586,69 @@ export type SetNamespaceWriteBudgetRequest = {
      * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 9 rows, and about 94 per asserted quad with inference on.
      */
     dailyRows: number;
+};
+
+export type WorldUsage = {
+    worldId: string;
+    /**
+     * First UTC day of the window.
+     */
+    from: string;
+    /**
+     * Last UTC day of the window.
+     */
+    to: string;
+    total: UsageCounts;
+    /**
+     * Oldest day first. Days without usage are left out.
+     */
+    days: Array<UsageCounts & {
+        /**
+         * The UTC day.
+         */
+        day: string;
+    }>;
+};
+
+export type UsageCounts = {
+    /**
+     * Calls to the world's data (search, SPARQL, import, export, infer, provenance, reindex) with a key that may make them, whatever the outcome.
+     */
+    requests: number;
+    /**
+     * SPARQL queries and updates started.
+     */
+    sparqlRuns: number;
+    /**
+     * Statements and text lines of accepted imports, also when the world already had them. SPARQL updates are not included.
+     */
+    quadsImported: number;
+    /**
+     * Statements returned by exports.
+     */
+    quadsExported: number;
+};
+
+export type NamespaceUsage = {
+    namespace: string;
+    /**
+     * First UTC day of the window.
+     */
+    from: string;
+    /**
+     * Last UTC day of the window.
+     */
+    to: string;
+    total: UsageCounts;
+    /**
+     * Oldest day first. Days without usage are left out.
+     */
+    days: Array<UsageCounts & {
+        /**
+         * The UTC day.
+         */
+        day: string;
+    }>;
 };
 
 export type EmbeddingProviderList = {
@@ -1613,6 +1676,97 @@ export type SetNamespaceWriteBudgetResponses = {
 };
 
 export type SetNamespaceWriteBudgetResponse = SetNamespaceWriteBudgetResponses[keyof SetNamespaceWriteBudgetResponses];
+
+export type GetWorldUsageData = {
+    body?: never;
+    path: {
+        /**
+         * The world-api-minted world ID, a w_ prefix and a lowercase ULID.
+         */
+        worldId: string;
+    };
+    query?: {
+        /**
+         * First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`.
+         */
+        from?: string;
+        /**
+         * Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days.
+         */
+        to?: string;
+    };
+    url: '/worlds/{worldId}/usage';
+};
+
+export type GetWorldUsageErrors = {
+    /**
+     * The window can't be used
+     */
+    400: ErrorResponse;
+    /**
+     * Missing or invalid API key
+     */
+    401: ErrorResponse;
+    /**
+     * The key may not read this world
+     */
+    403: ErrorResponse;
+    /**
+     * World not found
+     */
+    404: ErrorResponse;
+};
+
+export type GetWorldUsageError = GetWorldUsageErrors[keyof GetWorldUsageErrors];
+
+export type GetWorldUsageResponses = {
+    /**
+     * The world's usage
+     */
+    200: WorldUsage;
+};
+
+export type GetWorldUsageResponse = GetWorldUsageResponses[keyof GetWorldUsageResponses];
+
+export type GetNamespaceUsageData = {
+    body?: never;
+    path: {
+        namespace: string;
+    };
+    query?: {
+        /**
+         * First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`.
+         */
+        from?: string;
+        /**
+         * Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days.
+         */
+        to?: string;
+    };
+    url: '/admin/namespaces/{namespace}/usage';
+};
+
+export type GetNamespaceUsageErrors = {
+    /**
+     * The window can't be used
+     */
+    400: ErrorResponse;
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type GetNamespaceUsageError = GetNamespaceUsageErrors[keyof GetNamespaceUsageErrors];
+
+export type GetNamespaceUsageResponses = {
+    /**
+     * The namespace's usage
+     */
+    200: NamespaceUsage;
+};
+
+export type GetNamespaceUsageResponse = GetNamespaceUsageResponses[keyof GetNamespaceUsageResponses];
 
 export type ListEmbeddingProvidersData = {
     body?: never;
