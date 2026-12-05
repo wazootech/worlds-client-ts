@@ -32,14 +32,10 @@ const config = {
   auth: "secret-token",
 };
 
-// Deno rejects a `client` option on a call (see the README), so only the shared
-// client is tried there.
+// Try the shared client and a client passed to the call. Deno once rejected the
+// second one, because it reads `client` in a RequestInit as a Deno.HttpClient.
 api.client.setConfig(config);
-const options = [{}];
-if (!("Deno" in globalThis)) {
-  options.push({ client: api.createClient(config) });
-}
-for (const option of options) {
+for (const option of [{}, { client: api.createClient(config) }]) {
   const { data, error } = await api.searchWorld({
     ...option,
     path: { worldId: "w_test" },
