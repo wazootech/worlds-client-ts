@@ -83,7 +83,7 @@ export type InferenceSetting = {
      */
     graphs?: 'per-graph' | 'union';
     /**
-     * Size guard (default 100000). A commit that would exceed this many asserted quads fails before writing instead of exhausting the isolate.
+     * How many asserted quads the world may hold with inference on (default and highest value 8000; a higher one is lowered to it). A write that would exceed it, or the other limits on what reasoning may use, is refused with INFERENCE_SIZE_GUARD. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A text import puts each line in its own graph, and in the default per-graph mode every graph costs reasoning work, so a text import stops at about 400 to 500 lines; graphs: "union" has no cost per graph.
      */
     maxAssertedQuads?: number;
 };
@@ -199,9 +199,9 @@ export type ErrorResponse = {
 export type ShaclFailureResponse = {
     error: {
         /**
-         * SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes.
+         * SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes. INFERENCE_SIZE_GUARD: the world has inference on, and reasoning over it with this write would need too much. Write less at once, or make the world smaller. A world over a limit refuses deletions too. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
          */
-        code: 'SHACL_VIOLATION' | 'INVALID_SHAPES' | 'SHACL_LIMIT_EXCEEDED';
+        code: 'SHACL_VIOLATION' | 'INVALID_SHAPES' | 'SHACL_LIMIT_EXCEEDED' | 'INFERENCE_SIZE_GUARD';
         message: string;
         /**
          * How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read.
@@ -1139,7 +1139,7 @@ export type ImportWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.
+     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */
     422: ShaclFailureResponse;
     /**
@@ -1294,7 +1294,7 @@ export type SparqlWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.
+     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */
     422: ShaclFailureResponse;
     /**
@@ -1528,7 +1528,7 @@ export type BackfillWorldInferenceErrors = {
      */
     409: ErrorResponse;
     /**
-     * The world has more asserted quads than its maxAssertedQuads limit (INFERENCE_SIZE_GUARD). Nothing was written.
+     * The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */
     422: ErrorResponse;
     /**

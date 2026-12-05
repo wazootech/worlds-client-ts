@@ -268,7 +268,7 @@ export const reindexWorld = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Back-fill inference for a world's existing data
  *
- * Materializes OWL 2 RL inference for data a world already holds. Enabling inference on a world only reacts to later writes; call this once afterwards to cover what is stored. It reads the world's asserted quads, runs the reasoner once, clears the world's inferred quads and writes the closure. Asserted quads are never changed. It is idempotent and safe to repeat; a failure part way leaves some inferred quads, so call it again. The world must have inference enabled. A world larger than its maxAssertedQuads limit is refused before any write (422 INFERENCE_SIZE_GUARD).
+ * Materializes OWL 2 RL inference for data a world already holds. Enabling inference on a world only reacts to later writes; call this once afterwards to cover what is stored. It reads the world's asserted quads, runs the reasoner once, clears the world's inferred quads and writes the closure. Asserted quads are never changed. It is idempotent and safe to repeat; a failure part way leaves some inferred quads, so call it again. The world must have inference enabled. A world that is too large to reason over, because of its maxAssertedQuads limit or of how much follows from its data, is refused before any write (422 INFERENCE_SIZE_GUARD).
  */
 export const backfillWorldInference = <ThrowOnError extends boolean = false>(options: Options<BackfillWorldInferenceData, ThrowOnError>): RequestResult<BackfillWorldInferenceResponses, BackfillWorldInferenceErrors, ThrowOnError> => (options.client ?? client).post<BackfillWorldInferenceResponses, BackfillWorldInferenceErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
