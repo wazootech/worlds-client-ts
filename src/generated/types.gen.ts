@@ -183,6 +183,19 @@ export type ImportResponse = {
     };
 };
 
+export type ErrorResponse = {
+    error: {
+        /**
+         * Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED.
+         */
+        code: string;
+        /**
+         * Human-readable error message describing what went wrong.
+         */
+        message: string;
+    };
+};
+
 export type ShaclFailureResponse = {
     error: {
         /**
@@ -226,19 +239,6 @@ export type ShaclViolation = {
      * The shape's sh:message, or a description of the constraint.
      */
     message: string;
-};
-
-export type ErrorResponse = {
-    error: {
-        /**
-         * Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED.
-         */
-        code: string;
-        /**
-         * Human-readable error message describing what went wrong.
-         */
-        message: string;
-    };
 };
 
 export type EmbeddingFailureResponse = {
@@ -1135,6 +1135,10 @@ export type ImportWorldErrors = {
         };
     };
     /**
+     * Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.
+     */
+    409: ErrorResponse;
+    /**
      * The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.
      */
     422: ShaclFailureResponse;
@@ -1286,6 +1290,10 @@ export type SparqlWorldErrors = {
         };
     };
     /**
+     * Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.
+     */
+    409: ErrorResponse;
+    /**
      * The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.
      */
     422: ShaclFailureResponse;
@@ -1297,6 +1305,10 @@ export type SparqlWorldErrors = {
      * The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written and the same request can be retried. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.
      */
     502: EmbeddingFailureResponse;
+    /**
+     * The server is busy with other SPARQL requests (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.
+     */
+    503: ErrorResponse;
 };
 
 export type SparqlWorldError = SparqlWorldErrors[keyof SparqlWorldErrors];
