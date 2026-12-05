@@ -80,9 +80,11 @@ export const createClient = (config: Config = {}): Client => {
 
     try {
       const { opts, url } = await beforeRequest(options);
+      // Patched by scripts/patch-generated.ts: Deno reads `client` as a Deno.HttpClient.
+      const { client: _client, ...init } = opts as typeof opts & { client?: unknown };
       const requestInit: ReqInit = {
         redirect: 'follow',
-        ...opts,
+        ...init,
         body: getValidRequestBody(opts),
       };
 

@@ -2,15 +2,11 @@
 // against the configured base URL, sends the bearer token and parses JSON. It
 // uses node:test and node:assert so it runs unchanged on Deno, Bun and Node;
 // the network is replaced by an injected fetch.
-//
-// The tests configure the shared `client` with `setConfig` rather than passing
-// a `client` option to each call: the generated request code spreads its
-// options into `new Request(url, init)`, and Deno rejects the extra `client`
-// key (it expects a Deno.HttpClient there).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   client,
+  createClient,
   getHealth,
   getWorldUsage,
   queryWorldProvenance,
@@ -65,6 +61,36 @@ test("searchWorld posts to the world path with a bearer token", async () => {
   assert.ok(seen[0].url.includes("w_test"));
   assert.equal(seen[0].authorization, "Bearer secret-token");
   assert.deepEqual(response.data, { results: [] });
+});
+
+// Deno reads `client` in a RequestInit as a Deno.HttpClient and rejects
+// anything else (#42). The stand-in Request does the same on every runtime.
+test("a call can take its own client", async () => {
+  const NativeRequest = globalThis.Request;
+  globalThis.Request = class extends NativeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      if (init && "client" in init) throw new TypeError("client in init");
+      super(input, init);
+    }
+  };
+  try {
+    const seen: string[] = [];
+    const own = createClient({
+      baseUrl: "https://own.test",
+      fetch: (input: Request | string | URL) => {
+        seen.push(input instanceof Request ? input.url : String(input));
+        return Promise.resolve(Response.json({ status: "ok" }));
+      },
+    });
+    const { data, error } = await getHealth({ client: own });
+    assert.deepEqual(
+      { data, error },
+      { data: { status: "ok" }, error: undefined },
+    );
+    assert.deepEqual(seen, ["https://own.test/health"]);
+  } finally {
+    globalThis.Request = NativeRequest;
+  }
 });
 
 test("queryWorldProvenance posts the subject to the world's provenance path", async () => {

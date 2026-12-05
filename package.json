@@ -42,7 +42,7 @@
   "scripts": {
     "sync:openapi": "bun scripts/sync-openapi.ts",
     "openapi:check": "bun scripts/sync-openapi.ts --check",
-    "generate": "openapi-ts",
+    "generate": "openapi-ts && bun scripts/patch-generated.ts",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
     "lint": "oxlint --deny-warnings",

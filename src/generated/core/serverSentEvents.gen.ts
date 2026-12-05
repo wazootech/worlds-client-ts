@@ -116,9 +116,11 @@ export function createSseClient<TData = unknown>({
       }
 
       try {
+        // Patched by scripts/patch-generated.ts: Deno reads `client` as a Deno.HttpClient.
+        const { client: _client, ...init } = options as typeof options & { client?: unknown };
         const requestInit: RequestInit = {
           redirect: 'follow',
-          ...options,
+          ...init,
           body: options.serializedBody,
           headers,
           signal,
