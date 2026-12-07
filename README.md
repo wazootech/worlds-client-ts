@@ -6,6 +6,7 @@
   <em>TypeScript client for the Worlds data-plane API.</em>
   <br /><br />
   <a href="https://www.npmjs.com/package/@wazootech/worlds-client"><img src="https://img.shields.io/npm/v/%40wazootech%2Fworlds-client" alt="npm" /></a>
+  <a href="https://www.npmjs.com/package/@wazootech/worlds-client"><img src="https://img.shields.io/npm/dm/%40wazootech%2Fworlds-client" alt="npm downloads" /></a>
   <a href="https://github.com/wazootech/worlds-client-ts"><img src="https://img.shields.io/badge/GitHub-black?logo=github" alt="GitHub" /></a>
   <a href="https://deepwiki.com/wazootech/worlds-client-ts"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki" /></a>
 </p>
