@@ -10,6 +10,13 @@
   <a href="https://deepwiki.com/wazootech/worlds-client-ts"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki" /></a>
 </p>
 
+> [!IMPORTANT]
+> This repository is archived. `@wazootech/worlds-client` now lives in
+> [`wazootech/worlds-api`](https://github.com/wazootech/worlds-api/tree/main/clients/typescript)
+> under `clients/typescript`, generated from that repository's OpenAPI document
+> in the same pull request as each API change. File issues and pull requests
+> there. The package name on npm is unchanged.
+
 TypeScript client for the Worlds data-plane API at `data.wazoo.dev`.
 
 This package is generated from the canonical Worlds API OpenAPI document
